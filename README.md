@@ -1,5 +1,7 @@
 # qemu-ppc-screamer
 
+> **Made with and by AI.** Patches 0017 to 0019, the measurement and the documentation were written by AI agents, directed by a conservator who checks the results on real artworks. [Details](#made-with-and-by-ai)
+
 QEMU 11.1.3 for PowerPC Macs (`mac99`, `g3beige`) with working Screamer (AWACS) onboard audio, as used by ZKM | Center for Art and Media Karlsruhe to run born-digital artworks on Mac OS 9 and Mac OS X 10.4.
 
 Screamer is not part of upstream QEMU. The device is the work of Mark Cave-Ayland ([mcayland/qemu](https://github.com/mcayland/qemu), branch `screamer-v10.2.0` at `a3a5fd79`); patches 0001 to 0011 are the commits of that branch unchanged, without the commit that adds a prebuilt OpenBIOS. Rhizome published build notes for the earlier `screamer` branch in [rhizomedotorg/qemu-ppc-screamer](https://github.com/rhizomedotorg/qemu-ppc-screamer).
@@ -60,7 +62,7 @@ venv/bin/pip install numpy
 venv/bin/python tools/gaps.py take.wav
 ```
 
-## How the patches were written
+## Made with and by AI
 
 Patches 0017 to 0019, the measurement and the documentation were written by AI agents, directed by one conservator at ZKM. QEMU [declines contributions with AI generated content](https://www.qemu.org/docs/master/devel/code-provenance.html), so please do not submit these patches upstream.
 
