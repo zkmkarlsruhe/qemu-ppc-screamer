@@ -9,6 +9,8 @@
 # 0016 skips clean mmu indexes on a page flush (Mac OS 9 idle: host CPU 65 % -> 30 %)
 # 0017 reads guest audio at the sample rate (Mac OS X lost a quarter of the audible sound), 0018 limits the
 # DBDMA register index, 0019 fixes the Screamer codec readback and register order.
+# 0020 adds usb-tablet edge-inset: Mac OS X maps only the inner 85 % of an absolute axis (cursor 20/17 off
+# centre), edge-inset=15 compresses the range into that part.
 # OpenBIOS gets the matching AWACS node from mcayland/openbios (branch screamer-v9.1.0 @ 3d3c61d2, net patch of that branch), applied to
 # the OpenBIOS tree the QEMU tarball ships, and is rebuilt from source: the fork's prebuilt
 # openbios-ppc blob is not used.
@@ -29,7 +31,7 @@ ARG DEBIAN=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8
 FROM ${DEBIAN} AS build
 ARG QEMU_VERSION=11.1.3
 ARG QEMU_SHA256=5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22
-ARG IMAGE_VERSION=11.1.3-zkm5
+ARG IMAGE_VERSION=11.1.3-zkm7
 # JOBS + nice: leave room for other work on the build host
 ARG JOBS=4
 ENV DEBIAN_FRONTEND=noninteractive
@@ -65,8 +67,16 @@ RUN P=/opt/qemu-screamer-${IMAGE_VERSION}; $P/bin/qemu-system-ppc --version \
          -display none -S -audiodev none,id=audio1 -global screamer.audiodev=audio1 \
          -monitor stdio > /tmp/qtree.txt \
     && grep -q 'dev: screamer' /tmp/qtree.txt && grep -q 'audiodev = "audio1"' /tmp/qtree.txt \
+    && printf 'info qtree\nquit\n' | $P/bin/qemu-system-ppc -M mac99,via=pmu -cpu g4 -nodefaults \
+         -display none -S -audiodev none,id=audio1 -global screamer.audiodev=audio1 \
+         -device pci-ohci,id=ohci -device usb-tablet,bus=ohci.0,edge-inset=15 \
+         -monitor stdio > /tmp/qtree-tablet.txt \
+    && grep -q 'edge-inset = 15' /tmp/qtree-tablet.txt \
+    && ! $P/bin/qemu-system-ppc -M mac99,via=pmu -nodefaults -display none -S -audiodev none,id=audio1 \
+         -global screamer.audiodev=audio1 -device pci-ohci,id=ohci \
+         -device usb-tablet,bus=ohci.0,edge-inset=100 2>/dev/null \
     && cp -a /src/patches $P/share/qemu-screamer-patches
 
 FROM scratch
-ARG IMAGE_VERSION=11.1.3-zkm5
+ARG IMAGE_VERSION=11.1.3-zkm7
 COPY --from=build /opt/qemu-screamer-${IMAGE_VERSION} /opt/qemu-screamer-${IMAGE_VERSION}
