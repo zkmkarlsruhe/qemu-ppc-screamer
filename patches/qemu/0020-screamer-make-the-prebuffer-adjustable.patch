@@ -1,0 +1,78 @@
+From 0d476c14a9fe72c1805ad0be07337cb79ab3eec2 Mon Sep 17 00:00:00 2001
+From: Marc <marc@schuetze.io>
+Date: Wed, 25 Nov 2026 01:14:36 +0100
+Subject: [PATCH] screamer: make the prebuffer adjustable
+
+The paced device holds at most 20 ms behind the read, so a busy main loop
+(local display) can run the host stream empty whatever its buffer size is.
+Add prebuffer-ms for unattended playback; the default is unchanged.
+---
+ hw/audio/screamer.c         | 11 +++++++++--
+ include/hw/audio/screamer.h |  1 +
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/hw/audio/screamer.c b/hw/audio/screamer.c
+index ddc1c7c59..83695f944 100644
+--- a/hw/audio/screamer.c
++++ b/hw/audio/screamer.c
+@@ -68,6 +68,7 @@ static const char *s_spk = "screamer";
+ #define FRAME_BYTES 4            /* big-endian s16 stereo */
+ #define TICK_NS (SCALE_MS / 2)
+ #define PREBUFFER_MS 20
++#define MAX_PREBUFFER_MS 150     /* the FIFO holds 185 ms at 44.1 kHz */
+ #define MAX_RATE 44100
+ /* One millisecond at the fastest trimmed rate, rounded up. */
+ #define MAX_FRAMES DIV_ROUND_UP(MAX_RATE + MAX_RATE / 200, 1000)
+@@ -130,7 +131,7 @@ static void screamer_clock(void *opaque)
+ {
+     ScreamerState *s = opaque;
+     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    int prebuffer = s->rate * PREBUFFER_MS / 1000;
++    int prebuffer = s->rate * s->prebuffer_ms / 1000;
+     int queued, unread = 0;
+ 
+     if (!s->tx) {
+@@ -247,7 +248,7 @@ static void screamerspk_callback(void *opaque, int free_b)
+          * Measure after the pull to exclude the host callback period.
+          * A target-sized error trims the device clock by 0.5%.
+          */
+-        int target = s->rate * PREBUFFER_MS / 2000;
++        int target = s->rate * s->prebuffer_ms / 2000;
+         int error = target - (int)fifo8_num_used(&s->fifo) / FRAME_BYTES;
+ 
+         s->trim = CLAMP(error, -target, target) * s->rate / (200 * target);
+@@ -307,6 +308,10 @@ static void screamer_realizefn(DeviceState *dev, Error **errp)
+         return;
+     }
+ 
++    if (!s->prebuffer_ms || s->prebuffer_ms > MAX_PREBUFFER_MS) {
++        error_setg(errp, "prebuffer-ms must be 1 to %d", MAX_PREBUFFER_MS);
++        return;
++    }
+     fifo8_create(&s->fifo, 8192 * FRAME_BYTES);
+     timer_init_ns(&s->timer, QEMU_CLOCK_VIRTUAL, screamer_clock, s);
+     s->last_ns = -1;
+@@ -466,6 +471,8 @@ static void screamer_initfn(Object *obj)
+ 
+ static const Property screamer_properties[] = {
+     DEFINE_AUDIO_PROPERTIES(ScreamerState, be),
++    DEFINE_PROP_UINT32("prebuffer-ms", ScreamerState, prebuffer_ms,
++                       PREBUFFER_MS),
+ };
+ 
+ static const VMStateDescription vmstate_screamer = {
+diff --git a/include/hw/audio/screamer.h b/include/hw/audio/screamer.h
+index 4875c4621..04405c5aa 100644
+--- a/include/hw/audio/screamer.h
++++ b/include/hw/audio/screamer.h
+@@ -49,6 +49,7 @@ struct ScreamerState {
+     AudioBackend *be;
+     SWVoiceOut *voice;
+     Fifo8 fifo;
++    uint32_t prebuffer_ms;
+     QEMUTimer timer;
+     int64_t last_ns;
+     int64_t lag_ns;
+-- 
+2.43.0
+

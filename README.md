@@ -1,8 +1,8 @@
 # qemu-ppc-screamer
 
-> **Made with and by AI.** Patches 0017 to 0020, the measurement and the documentation were written by AI agents, directed by a conservator who checks the results on real artworks. [Details](#made-with-and-by-ai)
+> **Made with and by AI.** Patches 0017 to 0023, the measurement and the documentation were written by AI agents, directed by a conservator who checks the results on real artworks. [Details](#made-with-and-by-ai)
 
-QEMU 11.1.3 for PowerPC Macs (`mac99`, `g3beige`) with working Screamer (AWACS) onboard audio, as used by ZKM | Center for Art and Media Karlsruhe to run born-digital artworks on Mac OS 9 and Mac OS X 10.4.
+QEMU 11.1.4 for PowerPC Macs (`mac99`, `g3beige`) with working Screamer (AWACS) onboard audio, as used by ZKM | Center for Art and Media Karlsruhe to run born-digital artworks on Mac OS 9 and Mac OS X 10.4.
 
 Screamer is not part of upstream QEMU. The device is the work of Mark Cave-Ayland ([mcayland/qemu](https://github.com/mcayland/qemu), branch `screamer-v10.2.0` at `a3a5fd79`); patches 0001 to 0011 are the commits of that branch unchanged, without the commit that adds a prebuilt OpenBIOS. Rhizome published build notes for the earlier `screamer` branch in [rhizomedotorg/qemu-ppc-screamer](https://github.com/rhizomedotorg/qemu-ppc-screamer).
 
@@ -15,11 +15,13 @@ Screamer is not part of upstream QEMU. The device is the work of Mark Cave-Aylan
 | 0017 | read guest audio at the sample rate: no more dropouts on Mac OS X, see [docs/audio-dropouts.md](docs/audio-dropouts.md) |
 | 0018 | ignore DBDMA accesses beyond the channel registers |
 | 0019 | codec readback index and register order |
-| 0020 | usb-tablet `edge-inset`: Mac OS X maps only the inner 85 % of an absolute axis, `edge-inset=15` compresses the range into it |
+| 0020 | `screamer.prebuffer-ms`: adjustable audio prebuffer |
+| 0021, 0022 | SDL window presented once per refresh and without the BQL held |
+| 0023 | usb-tablet `edge-inset`: Mac OS X maps only the inner 85 % of an absolute axis, `edge-inset=15` compresses the range into it |
 
 `patches/openbios` adds the AWACS node to the OpenBIOS that QEMU ships (the commit `3d3c61d2` of [mcayland/openbios](https://github.com/mcayland/openbios), branch `screamer-v9.1.0`); OpenBIOS is rebuilt from source.
 
-Patches 0012 to 0020 are maintained in this repository.
+Patches 0012 to 0023 are maintained in this repository.
 
 ## Build
 
@@ -65,7 +67,7 @@ venv/bin/python tools/gaps.py take.wav
 
 ## Made with and by AI
 
-Patches 0017 to 0020, the measurement and the documentation were written by AI agents, directed by one conservator at ZKM. QEMU [declines contributions with AI generated content](https://www.qemu.org/docs/master/devel/code-provenance.html), so please do not submit these patches upstream.
+Patches 0017 to 0023, the measurement and the documentation were written by AI agents, directed by one conservator at ZKM. QEMU [declines contributions with AI generated content](https://www.qemu.org/docs/master/devel/code-provenance.html), so please do not submit these patches upstream.
 
 ## License
 

@@ -9,7 +9,9 @@
 # 0016 skips clean mmu indexes on a page flush (Mac OS 9 idle: host CPU 65 % -> 30 %)
 # 0017 reads guest audio at the sample rate (Mac OS X lost a quarter of the audible sound), 0018 limits the
 # DBDMA register index, 0019 fixes the Screamer codec readback and register order.
-# 0020 adds usb-tablet edge-inset: Mac OS X maps only the inner 85 % of an absolute axis (cursor 20/17 off
+# 0020 adds screamer.prebuffer-ms (adjustable audio prebuffer), 0021-0022 present the SDL window once
+# per refresh and without the BQL held.
+# 0023 adds usb-tablet edge-inset: Mac OS X maps only the inner 85 % of an absolute axis (cursor 20/17 off
 # centre), edge-inset=15 compresses the range into that part.
 # OpenBIOS gets the matching AWACS node from mcayland/openbios (branch screamer-v9.1.0 @ 3d3c61d2, net patch of that branch), applied to
 # the OpenBIOS tree the QEMU tarball ships, and is rebuilt from source: the fork's prebuilt
@@ -26,12 +28,12 @@
 # Since QEMU 8.2 an onboard audio device no longer falls back to the first -audiodev: pass
 # -global screamer.audiodev=audio1, or QEMU exits with "no default audio driver available".
 
-ARG DEBIAN=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+ARG DEBIAN=debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 FROM ${DEBIAN} AS build
-ARG QEMU_VERSION=11.1.3
-ARG QEMU_SHA256=5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22
-ARG IMAGE_VERSION=11.1.3-zkm7
+ARG QEMU_VERSION=11.1.4
+ARG QEMU_SHA256=2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458
+ARG IMAGE_VERSION=11.1.4-zkm1
 # JOBS + nice: leave room for other work on the build host
 ARG JOBS=4
 ENV DEBIAN_FRONTEND=noninteractive
@@ -49,8 +51,8 @@ ADD --checksum=sha256:${QEMU_SHA256} https://download.qemu.org/qemu-${QEMU_VERSI
 COPY patches/ /src/patches/
 WORKDIR /src
 RUN tar xf qemu-${QEMU_VERSION}.tar.xz && cd qemu-${QEMU_VERSION} \
-    && for p in /src/patches/qemu/*.patch; do patch -p1 < "$p"; done \
-    && cd roms/openbios && for p in /src/patches/openbios/*.patch; do patch -p1 < "$p"; done
+    && for p in /src/patches/qemu/*.patch; do patch -p1 --fuzz=0 < "$p" || exit 1; done \
+    && cd roms/openbios && for p in /src/patches/openbios/*.patch; do patch -p1 --fuzz=0 < "$p" || exit 1; done
 # OpenBIOS release build for ppc (as openbios' own release workflow), replaces the shipped blob
 WORKDIR /src/qemu-${QEMU_VERSION}/roms/openbios
 RUN ./config/scripts/switch-arch ppc && nice -n 19 make -j${JOBS} V=1 \
@@ -78,5 +80,5 @@ RUN P=/opt/qemu-screamer-${IMAGE_VERSION}; $P/bin/qemu-system-ppc --version \
     && cp -a /src/patches $P/share/qemu-screamer-patches
 
 FROM scratch
-ARG IMAGE_VERSION=11.1.3-zkm7
+ARG IMAGE_VERSION=11.1.4-zkm1
 COPY --from=build /opt/qemu-screamer-${IMAGE_VERSION} /opt/qemu-screamer-${IMAGE_VERSION}
