@@ -465,7 +465,7 @@ index 2eac01131..4be501cc7 100644
  }
  
 diff --git a/hw/misc/macio/mac_dbdma.c b/hw/misc/macio/mac_dbdma.c
-index a55c9c998..7833edb9c 100644
+index d00181b97..ec7a2d6e9 100644
 --- a/hw/misc/macio/mac_dbdma.c
 +++ b/hw/misc/macio/mac_dbdma.c
 @@ -67,11 +67,6 @@
@@ -760,7 +760,7 @@ index a55c9c998..7833edb9c 100644
      /* cmdptr cannot be modified if channel is ACTIVE */
  
      if (reg == DBDMA_CMDPTR_LO && (ch->regs[DBDMA_STATUS] & ACTIVE)) {
-@@ -722,6 +716,10 @@ static void dbdma_write(void *opaque, hwaddr addr,
+@@ -721,6 +715,10 @@ static void dbdma_write(void *opaque, hwaddr addr,
          dbdma_control_write(ch);
          break;
      case DBDMA_CMDPTR_LO:
@@ -769,10 +769,10 @@ index a55c9c998..7833edb9c 100644
 +            ch->io.processing = false;
 +        }
          /* 16-byte aligned */
-         ch->regs[DBDMA_CMDPTR_LO] &= ~0xf;
+         ch->regs[DBDMA_CMDPTR_LO] = value & ~0xf;
          dbdma_cmdptr_load(ch);
-@@ -745,6 +743,11 @@ static void dbdma_write(void *opaque, hwaddr addr,
-         /* unused */
+@@ -747,6 +745,11 @@ static void dbdma_write(void *opaque, hwaddr addr,
+         /* do nothing */
          break;
      }
 +    if (ch->clock) {
@@ -783,7 +783,7 @@ index a55c9c998..7833edb9c 100644
  }
  
  static uint64_t dbdma_read(void *opaque, hwaddr addr,
-@@ -832,6 +835,24 @@ static const VMStateDescription vmstate_dbdma_cmd = {
+@@ -834,6 +837,24 @@ static const VMStateDescription vmstate_dbdma_cmd = {
      }
  };
  
@@ -808,7 +808,7 @@ index a55c9c998..7833edb9c 100644
  static const VMStateDescription vmstate_dbdma_channel = {
      .name = "dbdma_channel",
      .version_id = 1,
-@@ -842,6 +863,10 @@ static const VMStateDescription vmstate_dbdma_channel = {
+@@ -844,6 +865,10 @@ static const VMStateDescription vmstate_dbdma_channel = {
          VMSTATE_STRUCT(current, struct DBDMA_channel, 0, vmstate_dbdma_cmd,
                         dbdma_cmd),
          VMSTATE_END_OF_LIST()
@@ -819,7 +819,7 @@ index a55c9c998..7833edb9c 100644
      }
  };
  
-@@ -862,7 +887,14 @@ static void mac_dbdma_reset(DeviceState *d)
+@@ -864,7 +889,14 @@ static void mac_dbdma_reset(DeviceState *d)
      int i;
  
      for (i = 0; i < DBDMA_CHANNELS; i++) {
@@ -923,10 +923,10 @@ index e42805144..e6697ab05 100644
  
  #endif
 diff --git a/tests/qtest/meson.build b/tests/qtest/meson.build
-index 78b301064..2914f869d 100644
+index 6e2938d91..a98caa388 100644
 --- a/tests/qtest/meson.build
 +++ b/tests/qtest/meson.build
-@@ -177,6 +177,7 @@ qtests_mips64el = qtests_mips
+@@ -187,6 +187,7 @@ qtests_mips64el = qtests_mips
  
  qtests_ppc = \
    qtests_filter + \
@@ -1253,6 +1253,3 @@ index 000000000..350a06d02
 +
 +    return g_test_run();
 +}
--- 
-2.43.0
-

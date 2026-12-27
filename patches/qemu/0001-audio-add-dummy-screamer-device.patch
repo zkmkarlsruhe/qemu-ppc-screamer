@@ -15,10 +15,10 @@ Signed-off-by: Mark Cave-Ayland <mark.cave-ayland@ilande.co.uk>
  create mode 100644 include/hw/audio/screamer.h
 
 diff --git a/hw/audio/Kconfig b/hw/audio/Kconfig
-index daf060e1b..a940493ec 100644
+index ed93fa269..08a36ace1 100644
 --- a/hw/audio/Kconfig
 +++ b/hw/audio/Kconfig
-@@ -55,3 +55,9 @@ config VIRTIO_SND
+@@ -51,3 +51,9 @@ config VIRTIO_SND
      bool
      default y
      depends on VIRTIO
@@ -29,17 +29,17 @@ index daf060e1b..a940493ec 100644
 +config SCREAMER
 +    bool
 diff --git a/hw/audio/meson.build b/hw/audio/meson.build
-index 2154cbdb5..39314d50a 100644
+index 3312bcec1..706868066 100644
 --- a/hw/audio/meson.build
 +++ b/hw/audio/meson.build
-@@ -11,6 +11,7 @@ system_ss.add(when: 'CONFIG_MARVELL_88W8618', if_true: files('marvell_88w8618.c'
+@@ -10,6 +10,7 @@ system_ss.add(when: 'CONFIG_HDA', if_true: files('intel-hda.c', 'hda-codec.c'))
  system_ss.add(when: 'CONFIG_PCSPK', if_true: files('pcspk.c'))
  system_ss.add(when: 'CONFIG_PL041', if_true: files('pl041.c', 'lm4549.c'))
  system_ss.add(when: 'CONFIG_SB16', if_true: files('sb16.c'))
 +system_ss.add(when: 'CONFIG_SCREAMER', if_true: files('screamer.c'))
  system_ss.add(when: 'CONFIG_VT82C686', if_true: files('via-ac97.c'))
- system_ss.add(when: 'CONFIG_WM8750', if_true: files('wm8750.c'))
  system_ss.add(when: ['CONFIG_VIRTIO_SND', 'CONFIG_VIRTIO'], if_true: files('virtio-snd.c'))
+ system_ss.add(when: ['CONFIG_VIRTIO_SND', 'CONFIG_VIRTIO', 'CONFIG_VIRTIO_PCI'], if_true: files('virtio-snd-pci.c'))
 diff --git a/hw/audio/screamer.c b/hw/audio/screamer.c
 new file mode 100644
 index 000000000..5d656b8e8

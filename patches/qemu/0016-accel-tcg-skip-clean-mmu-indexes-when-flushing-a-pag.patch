@@ -17,11 +17,11 @@ bitmap. Restrict the page flush to the dirty indexes.
  1 file changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
-index dc83f3bad..8653d319e 100644
+index d79eae58d..827f0f73a 100644
 --- a/accel/tcg/cputlb.c
 +++ b/accel/tcg/cputlb.c
-@@ -539,8 +539,15 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
-     tlb_debug("page addr: %016" VADDR_PRIx " mmu_map:0x%x\n", addr, idxmap);
+@@ -509,8 +509,15 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
+     assert_cpu_is_self_or_stopped(cpu);
  
      qemu_spin_lock(&cpu->neg.tlb.c.lock);
 -    for (mmu_idx = 0; mmu_idx < NB_MMU_MODES; mmu_idx++) {
@@ -35,6 +35,6 @@ index dc83f3bad..8653d319e 100644
 +    idxmap &= cpu->neg.tlb.c.dirty;
 +    for (mmu_idx = 0; idxmap; mmu_idx++, idxmap >>= 1) {
 +        if (idxmap & 1) {
-             tlb_flush_page_locked(cpu, mmu_idx, addr);
+             flush_all |= tlb_flush_page_locked(cpu, mmu_idx, addr);
          }
      }

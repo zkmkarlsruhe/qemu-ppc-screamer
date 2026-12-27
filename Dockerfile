@@ -1,14 +1,15 @@
 # qemu-system-ppc (mac99 and g3beige) with the Screamer (AWACS) onboard audio codec, on current
 # upstream QEMU. Screamer is not upstream; the device comes from Mark Cave-Ayland's fork
-# (github.com/mcayland/qemu, branch screamer-v10.2.0 @ a3a5fd79, patches 0001-0011, unchanged)
-# and is ported to QEMU 11.1 (0012). 0013 undoes the TB-lookup slowdown of upstream 088caf3de4
+# (github.com/mcayland/qemu, branch screamer-v10.2.0 @ a3a5fd79, patches 0001-0011, unchanged except
+# 0001's meson.build context for QEMU 11.2) and is ported to QEMU 11.1 (0012), which still builds on 11.2. 0013 undoes the TB-lookup slowdown of upstream 088caf3de4
 # (TCGTBCPUState passed by value), 0014 lets ppc skip the get_tb_cpu_state hook call on every TB
 # lookup. CPU loop in Mac OS X 10.4: 12.2 s -> 12.0 s; the fork's older screamer branch (QEMU
 # 7.1.94) does 9.5 s.
 # 0015 keeps the screamer playing across sample rate changes (no sound on Mac OS X 10.4 after a program changed the rate)
-# 0016 skips clean mmu indexes on a page flush (Mac OS 9 idle: host CPU 65 % -> 30 %)
-# 0017 reads guest audio at the sample rate (Mac OS X lost a quarter of the audible sound), 0018 limits the
-# DBDMA register index, 0019 fixes the Screamer codec readback and register order.
+# 0016 skips clean mmu indexes on a page flush (Mac OS 9 idle: host CPU 65 % -> 30 %; rebased on 11.2's
+# flush_all jump cache fix c8852715)
+# 0017 reads guest audio at the sample rate (Mac OS X lost a quarter of the audible sound). 0018 (DBDMA
+# register index limit) is gone: upstream 6c163811 (QEMU 11.2) bounds dbdma_read/write itself. 0019 fixes the Screamer codec readback and register order.
 # 0020 adds screamer.prebuffer-ms (adjustable audio prebuffer), 0021-0022 present the SDL window once
 # per refresh and without the BQL held.
 # 0023 adds usb-tablet edge-inset: Mac OS X maps only the inner 85 % of an absolute axis (cursor 20/17 off
@@ -31,9 +32,9 @@
 ARG DEBIAN=debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 FROM ${DEBIAN} AS build
-ARG QEMU_VERSION=11.1.4
-ARG QEMU_SHA256=2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458
-ARG IMAGE_VERSION=11.1.4-zkm1
+ARG QEMU_VERSION=11.2.0
+ARG QEMU_SHA256=baae6eac4a6dbeffaff194e23f0fe7f72514480071bb2d0f0e9b70c3b4aaded5
+ARG IMAGE_VERSION=11.2.0-zkm1
 # JOBS + nice: leave room for other work on the build host
 ARG JOBS=4
 ENV DEBIAN_FRONTEND=noninteractive
@@ -80,5 +81,5 @@ RUN P=/opt/qemu-screamer-${IMAGE_VERSION}; $P/bin/qemu-system-ppc --version \
     && cp -a /src/patches $P/share/qemu-screamer-patches
 
 FROM scratch
-ARG IMAGE_VERSION=11.1.4-zkm1
+ARG IMAGE_VERSION=11.2.0-zkm1
 COPY --from=build /opt/qemu-screamer-${IMAGE_VERSION} /opt/qemu-screamer-${IMAGE_VERSION}
